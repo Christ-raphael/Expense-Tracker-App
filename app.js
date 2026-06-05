@@ -12,15 +12,15 @@
   };
 
   const CATEGORY_META = {
-    'Food & Dining':      { emoji: '🍕', color: '#f472b6' },
-    'Transportation':     { emoji: '🚗', color: '#38bdf8' },
-    'Shopping':           { emoji: '🛍️', color: '#a78bfa' },
-    'Entertainment':      { emoji: '🎬', color: '#fbbf24' },
+    'Food & Dining':      { emoji: '🍕', color: '#d97706' },
+    'Transportation':     { emoji: '🚗', color: '#14b8a6' },
+    'Shopping':           { emoji: '🛍️', color: '#0d9488' },
+    'Entertainment':      { emoji: '🎬', color: '#f59e0b' },
     'Health':             { emoji: '💊', color: '#34d399' },
-    'Bills & Utilities':  { emoji: '💡', color: '#fb923c' },
-    'Education':          { emoji: '📚', color: '#818cf8' },
-    'Travel':             { emoji: '✈️', color: '#2dd4bf' },
-    'Personal':           { emoji: '👤', color: '#f87171' },
+    'Bills & Utilities':  { emoji: '💡', color: '#b45309' },
+    'Education':          { emoji: '📚', color: '#2dd4bf' },
+    'Travel':             { emoji: '✈️', color: '#14b8a6' },
+    'Personal':           { emoji: '👤', color: '#fb7185' },
     'Other':              { emoji: '📦', color: '#94a3b8' },
   };
 
@@ -40,7 +40,7 @@
   }
 
   function formatCurrency(amount) {
-    return '$' + Number(amount).toLocaleString('en-US', {
+    return '₦' + Number(amount).toLocaleString('en-US', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
@@ -69,14 +69,31 @@
   }
 
   function isThisMonth(dateStr) {
-    return getMonthKey(dateStr) === getMonthKey(todayStr());
+    return   getMonthKey(dateStr) === getMonthKey(todayStr());
+  }
+
+  const PROFILE_KEY = 'expenseflow_profile';
+
+  function getProfile() {
+    try {
+      const data = localStorage.getItem(PROFILE_KEY);
+      return data ? JSON.parse(data) : { name: 'Raphael' };
+    } catch {
+      return { name: 'Raphael' };
+    }
+  }
+
+  function saveProfile(profile) {
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
   }
 
   function getGreeting() {
     const h = new Date().getHours();
-    if (h < 12) return 'Good morning! ☀️';
-    if (h < 17) return 'Good afternoon! 🌤️';
-    return 'Good evening! 🌙';
+    const profile = getProfile();
+    const name = profile.name || 'Raphael';
+    if (h < 12) return `Good morning ${name}! ☀️`;
+    if (h < 17) return `Good afternoon ${name}! 🌤️`;
+    return `Good evening ${name}! 🌙`;
   }
 
   // ─── Storage ─────────────────────────────────
@@ -581,7 +598,7 @@
       ctx.fillStyle = 'rgba(255,255,255,0.3)';
       ctx.font = '11px Inter, sans-serif';
       ctx.textAlign = 'right';
-      ctx.fillText('$' + Math.round(val), padding.left - 10, y + 4);
+      ctx.fillText('₦' + Math.round(val), padding.left - 10, y + 4);
     }
 
     // Bars
@@ -592,8 +609,8 @@
 
       // Bar gradient
       const grad = ctx.createLinearGradient(x, y, x, padding.top + chartH);
-      grad.addColorStop(0, '#818cf8');
-      grad.addColorStop(1, '#c084fc');
+      grad.addColorStop(0, '#14b8a6');
+      grad.addColorStop(1, '#d97706');
 
       // Rounded bar
       const r = Math.min(barWidth / 2, 6);
@@ -612,7 +629,7 @@
       ctx.fill();
 
       // Glow shadow
-      ctx.shadowColor = 'rgba(129, 140, 248, 0.3)';
+      ctx.shadowColor = 'rgba(20, 184, 166, 0.3)';
       ctx.shadowBlur = 10;
       ctx.fill();
       ctx.shadowBlur = 0;
@@ -627,7 +644,7 @@
       if (val > 0) {
         ctx.fillStyle = 'rgba(255,255,255,0.6)';
         ctx.font = '600 10px Inter, sans-serif';
-        ctx.fillText('$' + Math.round(val), x + barWidth / 2, y - 8);
+        ctx.fillText('₦' + Math.round(val), x + barWidth / 2, y - 8);
       }
     });
   }
@@ -820,6 +837,36 @@
     return div.innerHTML;
   }
 
+  // ─── PROFILE ────────────────────────────────
+  function renderProfile() {
+    const profile = getProfile();
+    const name = profile.name || 'Raphael';
+    document.getElementById('profile-name').textContent = name;
+    document.getElementById('profile-avatar').textContent = name.charAt(0).toUpperCase();
+  }
+
+  function openEditProfile() {
+    const profile = getProfile();
+    document.getElementById('profile-name-input').value = profile.name || 'Raphael';
+    openModal('modal-profile');
+    document.getElementById('profile-name-input').focus();
+  }
+
+  function saveProfileHandler(e) {
+    e.preventDefault();
+    const name = document.getElementById('profile-name-input').value.trim();
+    if (!name) {
+      showToast('Please enter your name.', 'error');
+      return;
+    }
+    saveProfile({ name });
+    renderProfile();
+    closeModal('modal-profile');
+    const greeting = getGreeting();
+    document.getElementById('dashboard-greeting').textContent = greeting + " Here's your financial overview.";
+    showToast('Profile updated!');
+  }
+
   function clearAllData() {
     showConfirm(
       'Clear All Data',
@@ -910,6 +957,12 @@
     // Clear data
     document.getElementById('btn-clear-data').addEventListener('click', clearAllData);
 
+    // Profile
+    document.getElementById('btn-edit-profile').addEventListener('click', openEditProfile);
+    document.getElementById('profile-form').addEventListener('submit', saveProfileHandler);
+    document.getElementById('modal-profile-close').addEventListener('click', () => closeModal('modal-profile'));
+    document.getElementById('btn-cancel-profile').addEventListener('click', () => closeModal('modal-profile'));
+
     // Keyboard shortcut: Escape to close modals
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
@@ -952,6 +1005,7 @@
   // ─── Initialize ──────────────────────────────
   function init() {
     loadData();
+    renderProfile();
     bindEvents();
     switchView('dashboard');
   }
